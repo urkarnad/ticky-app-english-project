@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ticky - Live Tracking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --primary-dark: #111827;
+            --primary-light: #F9FAFB;
+            --accent: #9882AC;
+            --accent-dim: rgba(152, 130, 172, 0.15);
+            --card-bg: #1F2937;
+            --card-bg-hover: #2d3748;
+            --input-bg: #374151;
+            --text-secondary: #9CA3AF;
+            --border-color: rgba(249, 250, 251, 0.1);
+            --status-green: #10B981;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--primary-light);
+            color: var(--primary-light);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .phone-frame {
+            width: 390px;
+            height: 844px;
+            background: var(--primary-dark);
+            border-radius: 45px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 0 10px #1a1a1a;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .status-bar {
+            height: 44px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 25px;
+            font-size: 14px;
+            font-weight: 600;
+            flex-shrink: 0;
+            z-index: 10;
+            background: var(--primary-dark);
+        }
+        .time { font-weight: 700; }
+        .status-icons { display: flex; gap: 8px; align-items: center; }
+
+        /* Map Background Area */
+        .map-container {
+            flex: 1;
+            position: relative;
+            background-color: #242f3e;
+            background-image: 
+                linear-gradient(#374151 1px, transparent 1px),
+                linear-gradient(90deg, #374151 1px, transparent 1px);
+            background-size: 40px 40px;
+            overflow: hidden;
+        }
+
+        /* Fake Map Elements */
+        .map-road {
+            position: absolute;
+            background: #4b5563;
+            height: 8px;
+            border-radius: 4px;
+            top: 40%;
+            left: -20px;
+            right: -20px;
+            transform: rotate(15deg);
+        }
+        .map-route-line {
+            position: absolute;
+            height: 4px;
+            background: var(--accent);
+            top: 40%;
+            left: 10%;
+            width: 60%;
+            transform: rotate(15deg) translateY(2px);
+            box-shadow: 0 0 10px var(--accent);
+            z-index: 2;
+        }
+        .map-pin {
+            position: absolute;
+            color: var(--status-green);
+            font-size: 24px;
+            z-index: 3;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* Header Overlay */
+        .header-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 10px 20px 20px;
+            background: linear-gradient(180deg, var(--primary-dark) 0%, rgba(17, 24, 39, 0) 100%);
+            z-index: 5;
+            display: flex;
+            align-items: center;
+        }
+
+        .back-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--primary-light);
+            text-decoration: none;
+            margin-right: 15px;
+        }
+        .header-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        /* Bottom Sheet / Card Container */
+        .tracking-panel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--primary-dark);
+            padding: 30px 20px 40px;
+            border-top-left-radius: 30px;
+            border-top-right-radius: 30px;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        .drag-handle {
+            width: 40px;
+            height: 4px;
+            background: #4B5563;
+            border-radius: 2px;
+            margin: 0 auto 20px;
+        }
+
+        /* THE LIVE TRACKING COMPONENT */
+        .tracking-card {
+            background: linear-gradient(135deg, #2D2436 0%, #1F2937 100%);
+            border: 1px solid var(--accent);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 0; /* Adjusted for panel */
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(152, 130, 172, 0.1);
+        }
+
+        .tracking-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .transport-badge {
+            background: var(--accent);
+            color: var(--primary-dark);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--status-green);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--status-green);
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-green 2s infinite;
+        }
+
+        .eta-display {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .eta-big {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--primary-light);
+            line-height: 1;
+        }
+
+        .eta-sub {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .stop-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--primary-light);
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 12px;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .timeline {
+            margin-top: 20px;
+            padding-left: 10px;
+        }
+        .timeline-item {
+            display: flex;
+            gap: 15px;
+            padding-bottom: 20px;
+            position: relative;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 20px;
+            bottom: 0;
+            width: 2px;
+            background: #374151;
+        }
+        .timeline-item:last-child::before { display: none; }
+        
+        .t-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #374151;
+            border: 2px solid var(--primary-dark);
+            margin-top: 4px;
+            z-index: 1;
+        }
+        .t-dot.passed { background: var(--text-secondary); }
+        .t-dot.current { background: var(--accent); box-shadow: 0 0 0 3px rgba(152, 130, 172, 0.3); }
+        
+        .t-content { flex: 1; }
+        .t-time { font-size: 12px; color: var(--text-secondary); }
+        .t-loc { font-size: 14px; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="phone-frame">
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <span class="time">17:02</span>
+            <div class="status-icons">
+                <i class="fa-solid fa-signal"></i>
+                <i class="fa-solid fa-wifi"></i>
+                <i class="fa-solid fa-battery-three-quarters"></i>
+            </div>
+        </div>
+
+        <div class="map-container">
+            <!-- Header Overlay -->
+            <div class="header-overlay">
+                <a href="routes.html" class="back-btn">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                <div class="header-title">Live Tracking</div>
+            </div>
+
+            <!-- Decorative Map Elements -->
+            <div class="map-road"></div>
+            <div class="map-route-line"></div>
+            <div class="map-pin" style="top: 38%; left: 68%;"><i class="fa-solid fa-bus"></i></div>
+            <div class="map-pin" style="top: 35%; left: 85%; font-size: 18px; color: #fff;"><i class="fa-solid fa-location-dot"></i></div>
+        </div>
+
+        <!-- Bottom Panel -->
+        <div class="tracking-panel">
+            <div class="drag-handle"></div>
+
+            <!-- THE LIVE TRACKING COMPONENT -->
+            <div class="tracking-card">
+                <div class="tracking-header">
+                    <div class="transport-badge">
+                        <i class="fa-solid fa-bus"></i> 115
+                    </div>
+                    <div class="live-indicator">
+                        <div class="pulse-dot"></div> Live GPS
+                    </div>
+                </div>
+                <div class="eta-display">
+                    <div class="eta-sub">Arriving at Meha-City in</div>
+                    <div class="eta-big">4 min</div>
+                </div>
+                <div class="stop-info">
+                    <i class="fa-solid fa-location-dot" style="color: var(--accent)"></i>
+                    <span>Current: 1 stop away (Pryvokzalna St)</span>
+                </div>
+            </div>
+
+            <!-- Next Stops -->
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="t-dot passed"></div>
+                    <div class="t-content">
+                        <div class="t-loc">Simferopolska St</div>
+                        <div class="t-time">Departed 16:58</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="t-dot current"></div>
+                    <div class="t-content">
+                        <div class="t-loc">Pryvokzalna St</div>
+                        <div class="t-time">Now</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="t-dot"></div>
+                    <div class="t-content">
+                        <div class="t-loc">Meha-City (Your Stop)</div>
+                        <div class="t-time">17:06</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
